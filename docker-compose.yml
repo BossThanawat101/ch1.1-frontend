@@ -8,9 +8,14 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-        restart: true
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
     restart: unless-stopped
 
   backend:
@@ -23,10 +28,17 @@ services:
       - backend-logs:/app/logs
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/api/health').then(res => process.exit(res.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
     restart: unless-stopped
 
 networks:
   app-network:
+    driver: bridge
 
 volumes:
   backend-logs:
